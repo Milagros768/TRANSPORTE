@@ -1,0 +1,16 @@
+{
+  "name": "Transporte",
+  "short_name": "Transporte",
+  "description": "Control de viajes, cobros y caja chica",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0047ab",
+  "theme_color": "#0047ab",
+  "lang": "es-PE",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

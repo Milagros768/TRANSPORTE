@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0047ab">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Transporte">
+<title>Transporte</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--azul:#0047ab;--azul2:#002d6e;--amarillo:#b5e61d;--fondo:#f5f8fc;--texto:#1b2430;--gris:#6b7684;--borde:#dde2e8;--verde:#1e8e4e;--rojo:#c0392b;--naranja:#d97706}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--fondo);color:var(--texto);font-size:16px}
+button{font:inherit;cursor:pointer}
+input,select{font:inherit;color:inherit}
+.hidden{display:none!important}
+header{position:sticky;top:0;z-index:5;background:var(--azul);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:19px;font-weight:700}
+header .user{font-size:13px;opacity:.85}
+main{padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--borde);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs button{flex:1;border:0;background:none;padding:9px 0 8px;color:var(--gris);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button .ic{font-size:21px;line-height:1}
+nav.tabs button.on{color:var(--azul);font-weight:700}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.row{display:flex;gap:8px;align-items:center}
+.between{justify-content:space-between}
+.muted{color:var(--gris);font-size:13px}
+.big{font-size:20px;font-weight:700}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:20px}
+.chip.Pagado{background:#e3f4ea;color:var(--verde)}
+.chip.Parcial{background:#fff3db;color:var(--naranja)}
+.chip.Pendiente{background:#fde8e6;color:var(--rojo)}
+.neg{color:var(--rojo)}.pos{color:var(--verde)}
+.toolbar{display:flex;gap:8px;margin-bottom:10px}
+.toolbar input,.toolbar select{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--borde);border-radius:10px;background:#fff}
+.fab{position:fixed;right:18px;bottom:calc(80px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--amarillo);color:var(--azul2);font-size:32px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:6}
+.trip{cursor:pointer}
+.trip .ruta{font-weight:600;margin:4px 0}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.kpis .card{margin:0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--gris);font-weight:600;font-size:12px;padding:6px 4px;border-bottom:1px solid var(--borde)}
+td{padding:8px 4px;border-bottom:1px solid #eef1f4}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.tot td{font-weight:700;border-bottom:0}
+h2{font-size:15px;margin:4px 0 10px;color:var(--azul)}
+.btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:var(--azul);color:#fff;font-weight:700;font-size:16px;margin-bottom:10px}
+.btn.sec{background:#fff;color:var(--azul);border:1px solid var(--borde)}
+.btn.peligro{background:#fff;color:var(--rojo);border:1px solid #f1c5c0}
+/* hoja de formulario */
+.sheet{position:fixed;inset:0;background:var(--fondo);z-index:20;overflow-y:auto;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+.sheet header button{border:0;background:none;color:#fff;font-size:16px;padding:4px 0}
+.form{padding:12px}
+.form fieldset{border:0;margin:0 0 10px;padding:14px;background:#fff;border-radius:12px;min-width:0}
+.form .lg{font-weight:700;color:var(--azul);margin-bottom:4px;font-size:14px}
+.form label{display:block;font-size:13px;color:var(--gris);margin:8px 0 4px}
+.form input,.form select{width:100%;padding:11px 12px;border:1px solid var(--borde);border-radius:10px;background:#fff;font-size:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:14px}
+.calc b{text-align:right}
+.seg{display:flex;border:1px solid var(--borde);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;background:#fff;padding:11px}
+.seg button.on{background:var(--azul);color:#fff;font-weight:700}
+/* login */
+#login{min-height:100%;background:var(--azul);color:#fff;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 40px) 24px 30px}
+#login img{width:84px;height:84px;border-radius:20px;margin-bottom:12px}
+#login h1{margin:0 0 4px;font-size:26px}
+#login p{margin:0 0 26px;opacity:.8}
+.users{width:100%;max-width:340px}
+.users button{display:block;width:100%;padding:18px;margin-bottom:12px;border:0;border-radius:14px;background:#fff;color:var(--azul);font-size:19px;font-weight:700}
+.dots{display:flex;gap:16px;margin:10px 0 24px}
+.dots span{width:16px;height:16px;border-radius:50%;border:2px solid #fff}
+.dots span.f{background:#fff}
+.keypad{display:grid;grid-template-columns:repeat(3,76px);gap:14px}
+.keypad button{height:76px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:28px}
+.keypad button.v{background:none;font-size:16px}
+.pw{width:100%;max-width:340px}
+.pw input{width:100%;padding:15px;border-radius:12px;border:0;font-size:18px;margin-bottom:14px;color:var(--texto)}
+.pw .btn{background:var(--amarillo);color:var(--azul2)}
+.err{color:#ffd0c9;min-height:22px;margin:4px 0 8px;font-weight:600;text-align:center}
+.link{background:none;border:0;color:#fff;opacity:.85;text-decoration:underline;margin-top:18px}
+.empty{text-align:center;color:var(--gris);padding:40px 10px}
+</style>
+</head>
+<body>
+
+<!-- ===== INGRESO ===== -->
+<section id="login">
+  <img src="icon-192.png" alt="">
+  <h1>Transporte</h1>
+  <p id="lgSub">Toca tu nombre</p>
+  <div id="lgUsers" class="users"></div>
+  <div id="lgPin" class="hidden" style="display:flex;flex-direction:column;align-items:center">
+    <div class="dots" id="dots"><span></span><span></span><span></span><span></span></div>
+    <div class="err" id="pinErr"></div>
+    <div class="keypad" id="keypad"></div>
+  </div>
+  <div id="lgPw" class="pw hidden">
+    <input id="pwIn" type="password" placeholder="Contraseña" autocomplete="current-password">
+    <div class="err" id="pwErr"></div>
+    <button class="btn" id="pwBtn">Entrar</button>
+  </div>
+  <button class="link hidden" id="lgBack">← Volver</button>
+</section>
+
+<!-- ===== APP ===== -->
+<section id="app" class="hidden">
+  <header><h1 id="ttl">Viajes</h1><span class="user" id="who"></span></header>
+  <main id="view"></main>
+  <button class="fab" id="fab">+</button>
+  <nav class="tabs" id="tabs">
+    <button data-t="viajes" class="on"><span class="ic">🚛</span>Viajes</button>
+    <button data-t="caja"><span class="ic">💵</span>Caja chica</button>
+    <button data-t="resumen"><span class="ic">📊</span>Resumen</button>
+    <button data-t="mas"><span class="ic">⚙️</span>Más</button>
+  </nav>
+</section>
+
+<div id="sheet" class="sheet hidden"></div>
+<input type="file" id="fileIn" accept=".json,application/json" class="hidden">
+
+<script>
+const APP_VERSION = 'v2';
+
+/* ---------- Usuarios (PIN y contraseña guardados como hash SHA-256) ---------- */
+const USERS = {
+  RONALD:   {p:'e5a8cad502a068cf6cedea84dcffb64d91224aae4579b15284d1ac4d5619739d', w:'f52a9c53d5764034f59c4b1db4fe1308307f90a7c64c700795cf8435025f1b06'},
+  MILAGROS: {p:'cef807b54e88039c33317de5f00a6eb3f30ad5b9e089da2350759c3407e6ace3', w:'cb6a12bcdde7433f09a77d497a76f236fd49ea20293df1d8b00613ed88f34db7'}
+};
+
+/* ---------- Catálogos (del Excel) ---------- */
+const CARROS = [
+  {placa:'AKC-854', chofer:'JESUS'},
+  {placa:'VFH-703', chofer:'JOSE'},
+  {placa:'FOV-898', chofer:'PERCY'}
+];
+const CHOFERES = ['JESUS','JOSE','PERCY'];
+const COBRADORES = ['RONALD','MILAGROS'];
+const PAGOS = ['Efectivo','Depósito','Efectivo y depósito'];
+const CATEGORIAS = ['Fondo mensual','Combustible','Peajes','Viáticos','Repuestos / mantenimiento','Movilidad','Trámites','Útiles de oficina','Reposición de caja','Otros'];
+
+const SEED = {"viajes": [{"fecha": "2026-11-04", "nviaje": "NOV-001", "carro": "AKC-854", "chofer": "JESUS", "cliente": "MOLINORTE", "origen": "DESAGUADERO", "destino": "LIMA", "carga": "SOYA", "ton": 34.0, "flete": 0, "comb": 4312.0, "viat": 1070.0, "otros": 0.0, "cobrador": "RONALD", "pago": "", "dep": 0, "efec": 0, "id": "s0"}, {"fecha": "2026-11-05", "nviaje": "NOV-001", "carro": "VFH-703", "chofer": "JOSE", "cliente": "MOLINORTE", "origen": "DESAGUADERO", "destino": "LIMA", "carga": "SOYA", "ton": 34.0, "flete": 0, "comb": 682.0, "viat": 350.0, "otros": 0, "cobrador": "RONALD", "pago": "", "dep": 0, "efec": 0, "id": "s1"}, {"fecha": "2026-11-05", "nviaje": "NOV-001", "carro": "FOV-898", "chofer": "PERCY", "cliente": "MOLINORTE", "origen": "DESAGUADERO", "destino": "LIMA", "carga": "SOYA", "ton": 34.0, "flete": 0, "comb": 4620.0, "viat": 1050.0, "otros": 0, "cobrador": "RONALD", "pago": "", "dep": 0, "efec": 0, "id": "s2"}, {"fecha": "2026-11-11", "nviaje": "NOV-002", "carro": "AKC-854", "chofer": "JESUS", "cliente": "ARMANDO", "origen": "LIMA", "destino": "JULIACA", "carga": "ARROZ", "ton": 34.0, "flete": 10200.0, "comb": 0, "viat": 0, "otros": 0, "cobrador": "MILAGROS", "pago": "Efectivo", "dep": 0, "efec": 10200.0, "id": "s3"}, {"fecha": "2026-11-10", "nviaje": "NOV-002", "carro": "VFH-703", "chofer": "JOSE", "cliente": "ARMANDO", "origen": "LIMA", "destino": "JULIACA", "carga": "KALIWARMA", "ton": 34.0, "flete": 0, "comb": 0, "viat": 0, "otros": 0.0, "cobrador": "RONALD", "pago": "", "dep": 0, "efec": 0.0, "id": "s4"}, {"fecha": "2026-11-14", "nviaje": "NOV-002", "carro": "FOV-898", "chofer": "PERCY", "cliente": "ARMANDO", "origen": "LIMA", "destino": "JULIACA", "carga": "", "ton": 34.0, "flete": 10200.0, "comb": 0, "viat": 0, "otros": 0, "cobrador": "MILAGROS", "pago": "Efectivo", "dep": 0, "efec": 10200.0, "id": "s5"}, {"fecha": "2026-11-13", "nviaje": "NOV-003", "carro": "AKC-854", "chofer": "JESUS", "cliente": "MOLINORTE", "origen": "DESAGUADERO", "destino": "LIMA", "carga": "SOYA", "ton": 34.0, "flete": 0, "comb": 4105.2, "viat": 1050.0, "otros": 0, "cobrador": "RONALD", "pago": "", "dep": 0, "efec": 0, "id": "s6"}, {"fecha": "2026-11-14", "nviaje": "NOV-003", "carro": "VFH-703", "chofer": "JOSE", "cliente": "MOLINORTE", "origen": "DESAGUADERO", "destino": "LIMA", "carga": "SOYA", "ton": 34.0, "flete": 0, "comb": 1826.0, "viat": 0, "otros": 0, "cobrador": "RONALD", "pago": "", "dep": 0, "efec": 0, "id": "s7"}, {"fecha": "2026-11-17", "nviaje": "NOV-003", "carro": "FOV-898", "chofer": "PERCY", "cliente": "MOLINORTE", "origen": "DESAGUADERO", "destino": "LIMA", "carga": "SOYA", "ton": 34.0, "flete": 0, "comb": 4975.7, "viat": 1200.0, "otros": 0, "cobrador": "RONALD", "pago": "", "dep": 0, "efec": 0, "id": "s8"}, {"fecha": "2026-11-22", "nviaje": "NOV-004", "carro": "AKC-854", "chofer": "JESUS", "cliente": "ARMANDO", "origen": "LIMA", "destino": "JULIACA", "carga": "ABARROTES", "ton": 34.0, "flete": 10200.0, "comb": 0, "viat": 0, "otros": 0, "cobrador": "MILAGROS", "pago": "Efectivo", "dep": 0, "efec": 10200.0, "id": "s9"}, {"fecha": "2026-11-26", "nviaje": "NOV-004", "carro": "VFH-703", "chofer": "JOSE", "cliente": "ARMANDO", "origen": "LIMA", "destino": "JULIACA", "carga": "LA PAZ", "ton": 34.0, "flete": 0, "comb": 3737.5, "viat": 0, "otros": 0, "cobrador": "RONALD", "pago": "", "dep": 0, "efec": 0, "id": "s10"}, {"fecha": "2026-11-27", "nviaje": "NOV-004", "carro": "FOV-898", "chofer": "PERCY", "cliente": "ARMANDO", "origen": "LIMA", "destino": "JULIACA", "carga": "LA PAZ", "ton": 34.0, "flete": 0, "comb": 2120.0, "viat": 0, "otros": 0, "cobrador": "RONALD", "pago": "", "dep": 0, "efec": 0, "id": "s11"}, {"fecha": "2026-11-23", "nviaje": "DIC- 005", "carro": "AKC-854", "chofer": "JESUS", "cliente": "MOLINORTE", "origen": "DESAGUADERO", "destino": "LIMA", "carga": "SOYA", "ton": 34.0, "flete": 0, "comb": 3943.2, "viat": 1050.0, "otros": 0, "cobrador": "RONALD", "pago": "", "dep": 0, "efec": 0, "id": "s12"}, {"fecha": "2026-12-01", "nviaje": "DIC- 005", "carro": "VFH-703", "chofer": "JOSE", "cliente": "", "origen": "LA PAZ", "destino": "LIMA", "carga": "", "ton": 34.0, "flete": 0, "comb": 0, "viat": 0, "otros": 0, "cobrador": "RONALD", "pago": "", "dep": 0, "efec": 0, "id": "s13"}, {"fecha": "2026-12-01", "nviaje": "DIC- 005", "carro": "FOV-898", "chofer": "PERCY", "cliente": "", "origen": "LA PAZ", "destino": "LIMA", "carga": "", "ton": 34.0, "flete": 0, "comb": 0, "viat": 650.0, "otros": 0, "cobrador": "RONALD", "pago": "", "dep": 0, "efec": 0, "id": "s14"}], "caja": [{"id": "c0", "fecha": "2026-11-01", "comp": "", "concepto": "Fondo de noviembre", "cat": "Fondo mensual", "carro": "", "resp": "MILAGROS", "ing": 14573.7, "egr": 0.0}]};
+
+/* ---------- Datos ---------- */
+const KEY = 'transporte-datos-v1';
+let DB;
+function load(){
+  try{ DB = JSON.parse(localStorage.getItem(KEY)); }catch(e){ DB = null; }
+  if(!DB || !Array.isArray(DB.viajes)){ DB = JSON.parse(JSON.stringify(SEED)); save(); }
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){ alert('No se pudo guardar en este celular.'); } }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+
+/* ---------- Utilidades ---------- */
+const $ = s => document.querySelector(s);
+const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+const money = n => 'S/ ' + (Math.round(n*100)/100).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fdate = d => { if(!d) return ''; const [y,m,dd] = d.split('-'); return `${dd}/${m}/${y}`; };
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Set','Oct','Nov','Dic'];
+const mesLabel = ym => { const [y,m] = ym.split('-'); return `${MESES[+m-1]} ${y}`; };
+async function sha(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+
+/* Cálculos iguales al Excel */
+function calc(v){
+  const gastos = num(v.comb) + num(v.viat) + num(v.otros);
+  const utilidad = num(v.flete) - gastos;
+  const saldo = num(v.flete) - num(v.dep) - num(v.efec);
+  const estado = saldo <= 0 ? 'Pagado' : (num(v.dep) + num(v.efec) > 0 ? 'Parcial' : 'Pendiente');
+  return {gastos, utilidad, saldo, estado};
+}
+
+/* ---------- Ingreso ---------- */
+let lgUser = null, pinBuf = '';
+const SESSION = 'transporte-sesion';
+function showLogin(){
+  $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
+  lgUser = null; pinBuf = '';
+  $('#lgSub').textContent = 'Toca tu nombre';
+  $('#lgUsers').classList.remove('hidden'); $('#lgPin').classList.add('hidden'); $('#lgPw').classList.add('hidden'); $('#lgBack').classList.add('hidden');
+  $('#lgUsers').innerHTML = Object.keys(USERS).map(u => `<button data-u="${u}">${u.charAt(0)+u.slice(1).toLowerCase()}</button>`).join('');
+}
+$('#lgUsers').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  lgUser = b.dataset.u; pinBuf = ''; drawDots(); $('#pinErr').textContent = '';
+  $('#lgSub').textContent = 'Hola ' + b.textContent + ', escribe tu PIN';
+  $('#lgUsers').classList.add('hidden'); $('#lgPin').classList.remove('hidden'); $('#lgBack').classList.remove('hidden');
+};
+$('#keypad').innerHTML = [1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k => k==='' ? '<span></span>' : `<button class="${k==='⌫'?'v':''}" data-k="${k}">${k}</button>`).join('');
+function drawDots(){ [...$('#dots').children].forEach((s,i)=>s.classList.toggle('f', i < pinBuf.length)); }
+$('#keypad').onclick = async e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const k = b.dataset.k;
+  if(k === '⌫'){ pinBuf = pinBuf.slice(0,-1); drawDots(); return; }
+  if(pinBuf.length >= 4) return;
+  pinBuf += k; drawDots(); $('#pinErr').textContent = '';
+  if(pinBuf.length === 4){
+    const ok = (await sha(`tr|${lgUser}|pin|${pinBuf}`)) === USERS[lgUser].p;
+    if(ok){
+      $('#lgPin').classList.add('hidden'); $('#lgPw').classList.remove('hidden');
+      $('#lgSub').textContent = 'Ahora tu contraseña'; $('#pwIn').value = ''; $('#pwErr').textContent = '';
+      setTimeout(()=>$('#pwIn').focus(), 50);
+    } else { $('#pinErr').textContent = 'PIN incorrecto'; pinBuf = ''; setTimeout(drawDots, 250); }
+  }
+};
+async function checkPw(){
+  const ok = (await sha(`tr|${lgUser}|pw|${$('#pwIn').value.trim()}`)) === USERS[lgUser].w;
+  if(!ok){ $('#pwErr').textContent = 'Contraseña incorrecta'; return; }
+  localStorage.setItem(SESSION, JSON.stringify({u:lgUser, t:Date.now()}));
+  startApp(lgUser);
+}
+$('#pwBtn').onclick = checkPw;
+$('#pwIn').onkeydown = e => { if(e.key === 'Enter') checkPw(); };
+$('#lgBack').onclick = showLogin;
+
+/* ---------- App ---------- */
+let USER = null, TAB = 'viajes';
+const F = {mes:'', q:''};
+function startApp(u){
+  USER = u; load();
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  $('#who').textContent = u.charAt(0) + u.slice(1).toLowerCase();
+  render();
+}
+$('#tabs').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  TAB = b.dataset.t;
+  [...$('#tabs').children].forEach(x => x.classList.toggle('on', x === b));
+  window.scrollTo(0,0); render();
+};
+$('#fab').onclick = () => TAB === 'caja' ? formCaja() : formViaje();
+
+function meses(){
+  const s = new Set([...DB.viajes, ...DB.caja].map(x => (x.fecha||'').slice(0,7)).filter(Boolean));
+  return [...s].sort().reverse();
+}
+function mesSelect(){
+  return `<select id="fMes"><option value="">Todos los meses</option>${meses().map(m=>`<option value="${m}" ${F.mes===m?'selected':''}>${mesLabel(m)}</option>`).join('')}</select>`;
+}
+function bindMes(){ const s = $('#fMes'); if(s) s.onchange = () => { F.mes = s.value; render(); }; }
+
+function render(){
+  $('#ttl').textContent = {viajes:'Viajes', caja:'Caja chica', resumen:'Resumen', mas:'Más'}[TAB];
+  $('#fab').classList.toggle('hidden', !(TAB==='viajes' || TAB==='caja'));
+  ({viajes:vViajes, caja:vCaja, resumen:vResumen, mas:vMas})[TAB]();
+}
+
+/* ----- Viajes ----- */
+function vViajes(){
+  const q = F.q.toLowerCase();
+  const list = DB.viajes
+    .filter(v => !F.mes || (v.fecha||'').startsWith(F.mes))
+    .filter(v => !q || [v.nviaje,v.carro,v.chofer,v.cliente,v.origen,v.destino,v.carga,v.cobrador].join(' ').toLowerCase().includes(q))
+    .sort((a,b) => (b.fecha||'').localeCompare(a.fecha||'') || (b.nviaje||'').localeCompare(a.nviaje||''));
+  $('#view').innerHTML = `
+    <div class="toolbar">${mesSelect()}</div>
+    <div class="toolbar"><input id="fQ" type="search" placeholder="Buscar placa, chofer, cliente…" value="${esc(F.q)}"></div>
+    ${list.length ? list.map(v => { const c = calc(v); return `
+      <div class="card trip" data-id="${v.id}">
+        <div class="row between"><span class="muted">${fdate(v.fecha)} · ${esc(v.nviaje)}</span><span class="chip ${c.estado}">${c.estado}</span></div>
+        <div class="ruta">${esc(v.origen)} → ${esc(v.destino)}</div>
+        <div class="muted">${esc(v.carro)} · ${esc(v.chofer)}${v.cliente?' · '+esc(v.cliente):''}${v.carga?' · '+esc(v.carga):''}</div>
+        <div class="row between" style="margin-top:8px">
+          <span>Flete <b>${money(num(v.flete))}</b></span>
+          <span>Utilidad <b class="${c.utilidad<0?'neg':'pos'}">${money(c.utilidad)}</b></span>
+        </div>
+        ${c.saldo>0?`<div class="muted" style="margin-top:4px">Por cobrar: <b class="neg">${money(c.saldo)}</b> (${esc(v.cobrador)})</div>`:''}
+      </div>`; }).join('') : '<div class="empty">No hay viajes.<br>Toca + para registrar uno.</div>'}`;
+  bindMes();
+  const qi = $('#fQ'); qi.oninput = () => { F.q = qi.value; const p = qi.selectionStart; vViajes(); const n = $('#fQ'); n.focus(); n.setSelectionRange(p,p); };
+  document.querySelectorAll('.trip').forEach(el => el.onclick = () => formViaje(DB.viajes.find(v => v.id === el.dataset.id)));
+}
+
+function dl(id, vals){ return `<datalist id="${id}">${[...new Set(vals.filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`; }
+function uniq(field){ return DB.viajes.map(v => (v[field]||'').trim()); }
+function nextNum(){
+  const d = new Date(); const pre = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SET','OCT','NOV','DIC'][d.getMonth()];
+  let max = 0; DB.viajes.forEach(v => { const m = String(v.nviaje||'').match(/(\d+)\s*$/); if(m) max = Math.max(max, +m[1]); });
+  return `${pre}-${String(max+1).padStart(3,'0')}`;
+}
+
+function formViaje(v){
+  const nuevo = !v;
+  v = v ? {...v} : {id:uid(), fecha:today(), nviaje:nextNum(), carro:'', chofer:'', cliente:'', origen:'', destino:'', carga:'', ton:'', flete:'', comb:'', viat:'', otros:'', cobrador:USER, pago:'', dep:'', efec:''};
+  const val = x => (x===0 || x==='0') ? '' : esc(x ?? '');
+  const inp = (k, lab, type='text', extra='') => `<div><label>${lab}</label><input id="v_${k}" type="${type}" value="${type==='number'?val(v[k]):esc(v[k]??'')}" ${type==='number'?'inputmode="decimal" step="any" placeholder="0"':''} ${extra}></div>`;
+  const sel = (k, lab, opts) => `<div><label>${lab}</label><select id="v_${k}"><option value=""></option>${opts.map(o=>`<option ${o===v[k]?'selected':''}>${esc(o)}</option>`).join('')}${v[k] && !opts.includes(v[k]) ? `<option selected>${esc(v[k])}</option>`:''}</select></div>`;
+  openSheet(nuevo ? 'Nuevo viaje' : 'Editar viaje', `
+    <fieldset><div class="lg">Viaje</div>
+      <div class="grid2">${inp('fecha','Fecha','date')}${inp('nviaje','N° viaje')}</div>
+      <div class="grid2">${sel('carro','Carro', CARROS.map(c=>c.placa))}${sel('chofer','Chofer', CHOFERES)}</div>
+      ${inp('cliente','Cliente','text','list="dlCli" autocapitalize="characters"')}
+      <div class="grid2">${inp('origen','Origen','text','list="dlOri" autocapitalize="characters"')}${inp('destino','Destino','text','list="dlDes" autocapitalize="characters"')}</div>
+      <div class="grid2">${inp('carga','Carga','text','list="dlCar" autocapitalize="characters"')}${inp('ton','Toneladas','number')}</div>
+    </fieldset>
+    <fieldset><div class="lg">Flete y gastos (S/)</div>
+      ${inp('flete','Flete (S/)','number')}
+      <div class="grid2">${inp('comb','Combustible','number')}${inp('viat','Viáticos','number')}</div>
+      ${inp('otros','Otros gastos','number')}
+    </fieldset>
+    <fieldset><div class="lg">Cobro</div>
+      <div class="grid2">${sel('cobrador','Cobrador', COBRADORES)}${sel('pago','Forma de pago', PAGOS)}</div>
+      <div class="grid2">${inp('dep','Monto depósito','number')}${inp('efec','Monto efectivo','number')}</div>
+    </fieldset>
+    <fieldset><div class="lg">Cálculo</div><div class="calc" id="vCalc"></div></fieldset>
+    <button class="btn" id="vSave">Guardar</button>
+    ${nuevo ? '' : '<button class="btn peligro" id="vDel">Eliminar viaje</button>'}
+    ${dl('dlCli',uniq('cliente'))}${dl('dlOri',[...uniq('origen'),...uniq('destino')])}${dl('dlDes',[...uniq('destino'),...uniq('origen')])}${dl('dlCar',uniq('carga'))}
+  `);
+  const keys = ['fecha','nviaje','carro','chofer','cliente','origen','destino','carga','ton','flete','comb','viat','otros','cobrador','pago','dep','efec'];
+  const numK = ['ton','flete','comb','viat','otros','dep','efec'];
+  const read = () => { const o = {...v}; keys.forEach(k => { const el = $('#v_'+k); o[k] = numK.includes(k) ? num(el.value) : el.value.trim().toUpperCase(); }); o.pago = $('#v_pago').value; o.fecha = $('#v_fecha').value; return o; };
+  const upd = () => { const c = calc(read()); $('#vCalc').innerHTML = `
+      <span>Total gastos</span><b>${money(c.gastos)}</b>
+      <span>Utilidad</span><b class="${c.utilidad<0?'neg':'pos'}">${money(c.utilidad)}</b>
+      <span>Saldo por cobrar</span><b class="${c.saldo>0?'neg':''}">${money(c.saldo)}</b>
+      <span>Estado de cobro</span><b><span class="chip ${c.estado}">${c.estado}</span></b>`; };
+  $('#sheet').oninput = upd; upd();
+  $('#v_carro').onchange = () => { const c = CARROS.find(x => x.placa === $('#v_carro').value); if(c && !$('#v_chofer').value) $('#v_chofer').value = c.chofer; upd(); };
+  $('#vSave').onclick = () => {
+    const o = read();
+    if(!o.fecha){ alert('Pon la fecha.'); return; }
+    if(!o.carro){ alert('Elige el carro.'); return; }
+    o.editadoPor = USER; o.editado = new Date().toISOString();
+    const i = DB.viajes.findIndex(x => x.id === o.id);
+    if(i >= 0) DB.viajes[i] = o; else DB.viajes.push(o);
+    save(); closeSheet(); render();
+  };
+  if(!nuevo) $('#vDel').onclick = () => { if(confirm('¿Eliminar este viaje?')){ DB.viajes = DB.viajes.filter(x => x.id !== v.id); save(); closeSheet(); render(); } };
+}
+
+/* ----- Caja chica ----- */
+function vCaja(){
+  const all = DB.caja;
+  const ing = all.reduce((s,x)=>s+num(x.ing),0), egr = all.reduce((s,x)=>s+num(x.egr),0);
+  const sorted = [...all].sort((a,b) => (a.fecha||'').localeCompare(b.fecha||''));
+  let run = 0; const saldoDe = {}; sorted.forEach(x => { run += num(x.ing) - num(x.egr); saldoDe[x.id] = run; });
+  const list = sorted.filter(x => !F.mes || (x.fecha||'').startsWith(F.mes)).reverse();
+  $('#view').innerHTML = `
+    <div class="kpis">
+      <div class="card"><div class="muted">Total ingresos</div><div class="big pos">${money(ing)}</div></div>
+      <div class="card"><div class="muted">Total egresos</div><div class="big neg">${money(egr)}</div></div>
+    </div>
+    <div class="card"><div class="muted">Saldo actual</div><div class="big">${money(ing-egr)}</div><div class="muted">${all.length} movimientos</div></div>
+    <div class="toolbar">${mesSelect()}</div>
+    ${list.length ? list.map(x => `
+      <div class="card trip" data-id="${x.id}">
+        <div class="row between"><span class="muted">${fdate(x.fecha)}${x.comp?' · '+esc(x.comp):''}</span>
+          <b class="${num(x.ing)?'pos':'neg'}">${num(x.ing)? '+'+money(num(x.ing)) : '−'+money(num(x.egr))}</b></div>
+        <div class="ruta">${esc(x.concepto)}</div>
+        <div class="row between"><span class="muted">${esc(x.cat)}${x.carro?' · '+esc(x.carro):''}${x.resp?' · '+esc(x.resp):''}</span><span class="muted">Saldo ${money(saldoDe[x.id])}</span></div>
+      </div>`).join('') : '<div class="empty">No hay movimientos.<br>Toca + para registrar uno.</div>'}`;
+  bindMes();
+  document.querySelectorAll('.trip').forEach(el => el.onclick = () => formCaja(DB.caja.find(x => x.id === el.dataset.id)));
+}
+
+function formCaja(x){
+  const nuevo = !x;
+  x = x ? {...x} : {id:uid(), fecha:today(), comp:'', concepto:'', cat:'', carro:'', resp:USER, ing:0, egr:0};
+  let tipo = num(x.ing) > 0 ? 'ing' : 'egr';
+  const monto = num(x.ing) || num(x.egr) || '';
+  const opts = (arr, cur) => `<option value=""></option>${arr.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}${cur && !arr.includes(cur) ? `<option selected>${esc(cur)}</option>`:''}`;
+  openSheet(nuevo ? 'Nuevo movimiento' : 'Editar movimiento', `
+    <fieldset><div class="lg">Movimiento</div>
+      <div class="seg" id="cTipo"><button data-t="egr">Egreso (gasto)</button><button data-t="ing">Ingreso</button></div>
+      <div class="grid2"><div><label>Fecha</label><input id="c_fecha" type="date" value="${esc(x.fecha)}"></div>
+        <div><label>N° comprobante</label><input id="c_comp" value="${esc(x.comp)}"></div></div>
+      <label>Concepto</label><input id="c_concepto" value="${esc(x.concepto)}">
+      <div class="grid2"><div><label>Categoría</label><select id="c_cat">${opts(CATEGORIAS, x.cat)}</select></div>
+        <div><label>Carro</label><select id="c_carro">${opts([...CARROS.map(c=>c.placa),'Oficina'], x.carro)}</select></div></div>
+      <div class="grid2"><div><label>Responsable</label><select id="c_resp">${opts([...COBRADORES,...CHOFERES], x.resp)}</select></div>
+        <div><label>Monto (S/)</label><input id="c_monto" type="number" inputmode="decimal" step="any" placeholder="0" value="${monto}"></div></div>
+    </fieldset>
+    <button class="btn" id="cSave">Guardar</button>
+    ${nuevo ? '' : '<button class="btn peligro" id="cDel">Eliminar movimiento</button>'}
+  `);
+  const drawTipo = () => [...$('#cTipo').children].forEach(b => b.classList.toggle('on', b.dataset.t === tipo));
+  drawTipo();
+  $('#cTipo').onclick = e => { const b = e.target.closest('button'); if(b){ tipo = b.dataset.t; drawTipo(); } };
+  $('#cSave').onclick = () => {
+    const m = num($('#c_monto').value);
+    if(!$('#c_fecha').value){ alert('Pon la fecha.'); return; }
+    if(!m){ alert('Pon el monto.'); return; }
+    const o = {...x, fecha:$('#c_fecha').value, comp:$('#c_comp').value.trim(), concepto:$('#c_concepto').value.trim(), cat:$('#c_cat').value, carro:$('#c_carro').value, resp:$('#c_resp').value, ing: tipo==='ing'?m:0, egr: tipo==='egr'?m:0, editadoPor:USER, editado:new Date().toISOString()};
+    const i = DB.caja.findIndex(y => y.id === o.id);
+    if(i >= 0) DB.caja[i] = o; else DB.caja.push(o);
+    save(); closeSheet(); render();
+  };
+  if(!nuevo) $('#cDel').onclick = () => { if(confirm('¿Eliminar este movimiento?')){ DB.caja = DB.caja.filter(y => y.id !== x.id); save(); closeSheet(); render(); } };
+}
+
+/* ----- Resumen ----- */
+function totales(vs){
+  return vs.reduce((t,v) => { const c = calc(v); t.n++; t.ton += num(v.ton); t.flete += num(v.flete); t.gastos += c.gastos; t.util += c.utilidad; t.saldo += c.saldo; t.cobrado += num(v.dep)+num(v.efec); return t; }, {n:0,ton:0,flete:0,gastos:0,util:0,saldo:0,cobrado:0});
+}
+function vResumen(){
+  const vs = DB.viajes.filter(v => !F.mes || (v.fecha||'').startsWith(F.mes));
+  const T = totales(vs);
+  const cajaSaldo = DB.caja.reduce((s,x)=>s+num(x.ing)-num(x.egr),0);
+  const by = (field, keys) => { const extra = [...new Set(vs.map(v=>v[field]).filter(k=>k && !keys.includes(k)))]; return [...keys, ...extra].map(k => [k, totales(vs.filter(v => v[field] === k))]); };
+  const carros = by('carro', CARROS.map(c=>c.placa)), chof = by('chofer', CHOFERES), cob = by('cobrador', COBRADORES);
+  const U = x => `<span class="${x<0?'neg':''}">${money(x)}</span>`;
+  $('#view').innerHTML = `
+    <div class="toolbar">${mesSelect()}</div>
+    <div class="kpis">
+      <div class="card"><div class="muted">Fletes facturados</div><div class="big">${money(T.flete)}</div></div>
+      <div class="card"><div class="muted">Gastos de viaje</div><div class="big neg">${money(T.gastos)}</div></div>
+      <div class="card"><div class="muted">Utilidad</div><div class="big ${T.util<0?'neg':'pos'}">${money(T.util)}</div></div>
+      <div class="card"><div class="muted">Por cobrar</div><div class="big ${T.saldo>0?'neg':''}">${money(T.saldo)}</div></div>
+    </div>
+    <div class="card"><h2>Caja y efectivo</h2><table>
+      <tr><td>Caja chica (saldo)</td><td class="n">${U(cajaSaldo)}</td></tr>
+      <tr><td>Cobros</td><td class="n">${money(T.cobrado)}</td></tr>
+      <tr><td>Gastos</td><td class="n">−${money(T.gastos)}</td></tr>
+      <tr class="tot"><td>Total efectivo</td><td class="n">${U(cajaSaldo + T.cobrado - T.gastos)}</td></tr></table></div>
+    <div class="card"><h2>Por carro</h2><table>
+      <tr><th>Carro</th><th class="n">Viajes</th><th class="n">Fletes</th><th class="n">Utilidad</th></tr>
+      ${carros.map(([k,t]) => `<tr><td>${esc(k)}</td><td class="n">${t.n}</td><td class="n">${money(t.flete)}</td><td class="n">${U(t.util)}</td></tr>`).join('')}
+      <tr class="tot"><td>Total</td><td class="n">${T.n}</td><td class="n">${money(T.flete)}</td><td class="n">${U(T.util)}</td></tr></table></div>
+    <div class="card"><h2>Por chofer</h2><table>
+      <tr><th>Chofer</th><th class="n">Viajes</th><th class="n">Fletes</th><th class="n">Utilidad</th></tr>
+      ${chof.map(([k,t]) => `<tr><td>${esc(k)}</td><td class="n">${t.n}</td><td class="n">${money(t.flete)}</td><td class="n">${U(t.util)}</td></tr>`).join('')}</table></div>
+    <div class="card"><h2>Por cobrador</h2><table>
+      <tr><th>Cobrador</th><th class="n">Viajes</th><th class="n">Cobrado</th><th class="n">Pendiente</th></tr>
+      ${cob.map(([k,t]) => `<tr><td>${esc(k)}</td><td class="n">${t.n}</td><td class="n">${money(t.cobrado)}</td><td class="n">${t.saldo>0?`<span class="neg">${money(t.saldo)}</span>`:money(t.saldo)}</td></tr>`).join('')}</table></div>`;
+  bindMes();
+}
+
+/* ----- Más ----- */
+function vMas(){
+  $('#view').innerHTML = `
+    <div class="card"><h2>Excel</h2><p class="muted" style="margin-top:0">Descarga los viajes y la caja chica con las mismas columnas de tu Excel.</p>
+      <button class="btn" id="mXls">Descargar Excel</button></div>
+    <div class="card"><h2>Respaldo</h2><p class="muted" style="margin-top:0">Los datos se guardan en este celular. Descarga un respaldo seguido y cárgalo en otro celular para pasarle la información.</p>
+      <button class="btn sec" id="mBak">Descargar respaldo</button>
+      <button class="btn sec" id="mRes">Cargar respaldo</button></div>
+    <button class="btn peligro" id="mOut">Cerrar sesión</button>
+    <p class="muted" style="text-align:center">Transporte · versión ${APP_VERSION}</p>`;
+  $('#mXls').onclick = exportXls;
+  $('#mBak').onclick = () => download(new Blob([JSON.stringify({app:'transporte', fecha:new Date().toISOString(), ...DB}, null, 1)], {type:'application/json'}), `respaldo-transporte-${today()}.json`);
+  $('#mRes').onclick = () => $('#fileIn').click();
+  $('#mOut').onclick = () => { localStorage.removeItem(SESSION); showLogin(); };
+}
+$('#fileIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  try{
+    const d = JSON.parse(await f.text());
+    if(!Array.isArray(d.viajes) || !Array.isArray(d.caja)) throw 0;
+    if(!confirm(`El respaldo tiene ${d.viajes.length} viajes y ${d.caja.length} movimientos de caja. Esto reemplaza lo que hay en este celular. ¿Continuar?`)) return;
+    DB = {viajes:d.viajes, caja:d.caja}; save(); render(); alert('Respaldo cargado.');
+  }catch(err){ alert('Ese archivo no es un respaldo válido.'); }
+};
+function download(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+
+function loadScript(src){ return new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }); }
+async function exportXls(){
+  const viajes = [...DB.viajes].sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')).map(v => { const c = calc(v); return {
+    'Fecha': fdate(v.fecha), 'N° Viaje': v.nviaje, 'Carro': v.carro, 'Chofer': v.chofer, 'Cliente': v.cliente, 'Origen': v.origen, 'Destino': v.destino, 'Carga': v.carga,
+    'Toneladas': num(v.ton), 'Flete (S/)': num(v.flete), 'Combustible': num(v.comb), 'Viáticos': num(v.viat), 'Otros gastos': num(v.otros), 'Total gastos': c.gastos, 'Utilidad': c.utilidad,
+    'Cobrador': v.cobrador, 'Forma de pago': v.pago, 'Monto depósito (S/)': num(v.dep), 'Monto efectivo (S/)': num(v.efec), 'Saldo por cobrar': c.saldo, 'Estado de cobro': c.estado }; });
+  let run = 0;
+  const caja = [...DB.caja].sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')).map(x => { run += num(x.ing) - num(x.egr); return {
+    'Fecha': fdate(x.fecha), 'N° Comprobante': x.comp, 'Concepto': x.concepto, 'Categoría': x.cat, 'Carro': x.carro, 'Responsable': x.resp, 'Ingreso (S/)': num(x.ing), 'Egreso (S/)': num(x.egr), 'Saldo (S/)': run }; });
+  try{
+    if(!window.XLSX) await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(viajes), 'Viajes');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(caja), 'Caja chica');
+    XLSX.writeFile(wb, `Transporte-${today()}.xlsx`);
+  }catch(e){
+    // Sin internet: se descarga en CSV (también abre en Excel)
+    const rows = viajes.length ? [Object.keys(viajes[0]), ...viajes.map(Object.values)] : [];
+    const csv = '﻿' + rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n');
+    download(new Blob([csv], {type:'text/csv'}), `Transporte-viajes-${today()}.csv`);
+  }
+}
+
+/* ----- Hoja (formularios) ----- */
+function openSheet(title, html){
+  const s = $('#sheet');
+  s.innerHTML = `<header><button id="shX">Cancelar</button><h1>${title}</h1><span style="width:60px"></span></header><div class="form">${html}</div>`;
+  s.oninput = null; s.classList.remove('hidden'); s.scrollTop = 0; document.body.style.overflow = 'hidden';
+  $('#shX').onclick = closeSheet;
+}
+function closeSheet(){ $('#sheet').classList.add('hidden'); $('#sheet').innerHTML = ''; document.body.style.overflow = ''; }
+
+/* ---------- Inicio ---------- */
+(function init(){
+  try{
+    const s = JSON.parse(localStorage.getItem(SESSION));
+    if(s && USERS[s.u] && Date.now() - s.t < 12*3600*1000){ startApp(s.u); return; }
+  }catch(e){}
+  showLogin();
+})();
+
+/* ---------- Actualización automática ---------- */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(()=>{});
+  let recargado = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if(recargado) return; recargado = true; if($('#sheet').classList.contains('hidden')) location.reload(); });
+}
+</script>
+</body>
+</html>
