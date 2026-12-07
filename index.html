@@ -127,7 +127,7 @@ h2{font-size:15px;margin:4px 0 10px;color:var(--azul)}
 <input type="file" id="fileIn" accept=".json,application/json" class="hidden">
 
 <script>
-const APP_VERSION = 'v2';
+const APP_VERSION = 'v3';
 
 /* ---------- Usuarios (PIN y contraseña guardados como hash SHA-256) ---------- */
 const USERS = {
@@ -205,9 +205,8 @@ $('#keypad').onclick = async e => {
   if(pinBuf.length === 4){
     const ok = (await sha(`tr|${lgUser}|pin|${pinBuf}`)) === USERS[lgUser].p;
     if(ok){
-      $('#lgPin').classList.add('hidden'); $('#lgPw').classList.remove('hidden');
-      $('#lgSub').textContent = 'Ahora tu contraseña'; $('#pwIn').value = ''; $('#pwErr').textContent = '';
-      setTimeout(()=>$('#pwIn').focus(), 50);
+      localStorage.setItem(SESSION, JSON.stringify({u:lgUser, t:Date.now()}));
+      startApp(lgUser);
     } else { $('#pinErr').textContent = 'PIN incorrecto'; pinBuf = ''; setTimeout(drawDots, 250); }
   }
 };
