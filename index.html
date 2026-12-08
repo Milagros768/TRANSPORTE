@@ -127,7 +127,7 @@ h2{font-size:15px;margin:4px 0 10px;color:var(--azul)}
 <input type="file" id="fileIn" accept=".json,application/json" class="hidden">
 
 <script>
-const APP_VERSION = 'v3';
+const APP_VERSION = 'v4';
 
 /* ---------- Usuarios (PIN y contraseña guardados como hash SHA-256) ---------- */
 const USERS = {
@@ -160,7 +160,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6
 
 /* ---------- Utilidades ---------- */
 const $ = s => document.querySelector(s);
-const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+const num = v => { if(typeof v === 'number') return isNaN(v) ? 0 : v; const s = String(v ?? '').replace(/,/g,'.').replace(/\s+/g,''); if(!s) return 0; const m = s.match(/[+-]?[0-9]*\.?[0-9]+/g); if(!m) return 0; let t = 0; for(const x of m){ const f = parseFloat(x); if(!isNaN(f)) t += f; } return t; };
 const money = n => 'S/ ' + (Math.round(n*100)/100).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fdate = d => { if(!d) return ''; const [y,m,dd] = d.split('-'); return `${dd}/${m}/${y}`; };
@@ -290,7 +290,7 @@ function formViaje(v){
   const nuevo = !v;
   v = v ? {...v} : {id:uid(), fecha:today(), nviaje:nextNum(), carro:'', chofer:'', cliente:'', origen:'', destino:'', carga:'', ton:'', flete:'', comb:'', viat:'', otros:'', cobrador:USER, pago:'', dep:'', efec:''};
   const val = x => (x===0 || x==='0') ? '' : esc(x ?? '');
-  const inp = (k, lab, type='text', extra='') => `<div><label>${lab}</label><input id="v_${k}" type="${type}" value="${type==='number'?val(v[k]):esc(v[k]??'')}" ${type==='number'?'inputmode="decimal" step="any" placeholder="0"':''} ${extra}></div>`;
+  const inp = (k, lab, type='text', extra='') => { const esMoney = type==='money'; const esNum = type==='number'; const t = esMoney ? 'text' : type; const v2 = (esMoney||esNum) ? val(v[k]) : esc(v[k]??''); const atr = esMoney ? 'inputmode="text" placeholder="0"' : (esNum ? 'inputmode="decimal" step="any" placeholder="0"' : ''); return `<div><label>${lab}</label><input id="v_${k}" type="${t}" value="${v2}" ${atr} ${extra}></div>`; };
   const sel = (k, lab, opts) => `<div><label>${lab}</label><select id="v_${k}"><option value=""></option>${opts.map(o=>`<option ${o===v[k]?'selected':''}>${esc(o)}</option>`).join('')}${v[k] && !opts.includes(v[k]) ? `<option selected>${esc(v[k])}</option>`:''}</select></div>`;
   openSheet(nuevo ? 'Nuevo viaje' : 'Editar viaje', `
     <fieldset><div class="lg">Viaje</div>
@@ -301,13 +301,14 @@ function formViaje(v){
       <div class="grid2">${inp('carga','Carga','text','list="dlCar" autocapitalize="characters"')}${inp('ton','Toneladas','number')}</div>
     </fieldset>
     <fieldset><div class="lg">Flete y gastos (S/)</div>
-      ${inp('flete','Flete (S/)','number')}
-      <div class="grid2">${inp('comb','Combustible','number')}${inp('viat','Viáticos','number')}</div>
-      ${inp('otros','Otros gastos','number')}
+      ${inp('flete','Flete (S/)','money')}
+      <div class="grid2">${inp('comb','Combustible','money')}${inp('viat','Viáticos','money')}</div>
+      ${inp('otros','Otros gastos','money')}
+      <label style="color:var(--gris);font-size:12px;margin-top:6px">💡 Si diste un gasto en partes, escríbelas con +. Ejemplo: 200+150 (la app suma 350).</label>
     </fieldset>
     <fieldset><div class="lg">Cobro</div>
       <div class="grid2">${sel('cobrador','Cobrador', COBRADORES)}${sel('pago','Forma de pago', PAGOS)}</div>
-      <div class="grid2">${inp('dep','Monto depósito','number')}${inp('efec','Monto efectivo','number')}</div>
+      <div class="grid2">${inp('dep','Monto depósito','money')}${inp('efec','Monto efectivo','money')}</div>
     </fieldset>
     <fieldset><div class="lg">Cálculo</div><div class="calc" id="vCalc"></div></fieldset>
     <button class="btn" id="vSave">Guardar</button>
@@ -315,8 +316,8 @@ function formViaje(v){
     ${dl('dlCli',uniq('cliente'))}${dl('dlOri',[...uniq('origen'),...uniq('destino')])}${dl('dlDes',[...uniq('destino'),...uniq('origen')])}${dl('dlCar',uniq('carga'))}
   `);
   const keys = ['fecha','nviaje','carro','chofer','cliente','origen','destino','carga','ton','flete','comb','viat','otros','cobrador','pago','dep','efec'];
-  const numK = ['ton','flete','comb','viat','otros','dep','efec'];
-  const read = () => { const o = {...v}; keys.forEach(k => { const el = $('#v_'+k); o[k] = numK.includes(k) ? num(el.value) : el.value.trim().toUpperCase(); }); o.pago = $('#v_pago').value; o.fecha = $('#v_fecha').value; return o; };
+  const moneyK = ['flete','comb','viat','otros','dep','efec'];
+  const read = () => { const o = {...v}; keys.forEach(k => { const el = $('#v_'+k); o[k] = k==='ton' ? num(el.value) : (moneyK.includes(k) ? el.value.trim() : el.value.trim().toUpperCase()); }); o.pago = $('#v_pago').value; o.fecha = $('#v_fecha').value; return o; };
   const upd = () => { const c = calc(read()); $('#vCalc').innerHTML = `
       <span>Total gastos</span><b>${money(c.gastos)}</b>
       <span>Utilidad</span><b class="${c.utilidad<0?'neg':'pos'}">${money(c.utilidad)}</b>
@@ -376,7 +377,8 @@ function formCaja(x){
       <div class="grid2"><div><label>Categoría</label><select id="c_cat">${opts(CATEGORIAS, x.cat)}</select></div>
         <div><label>Carro</label><select id="c_carro">${opts([...CARROS.map(c=>c.placa),'Oficina'], x.carro)}</select></div></div>
       <div class="grid2"><div><label>Responsable</label><select id="c_resp">${opts([...COBRADORES,...CHOFERES], x.resp)}</select></div>
-        <div><label>Monto (S/)</label><input id="c_monto" type="number" inputmode="decimal" step="any" placeholder="0" value="${monto}"></div></div>
+        <div><label>Monto (S/)</label><input id="c_monto" type="text" inputmode="text" placeholder="0" value="${monto}"></div></div>
+      <label style="color:var(--gris);font-size:12px;margin-top:6px">💡 Si fue en partes, súmalas con +. Ejemplo: 200+150.</label>
     </fieldset>
     <button class="btn" id="cSave">Guardar</button>
     ${nuevo ? '' : '<button class="btn peligro" id="cDel">Eliminar movimiento</button>'}
