@@ -1,6 +1,6 @@
 // Cada vez que subas cambios a la app, sube este número (v2, v3, ...)
 // para que los celulares descarguen la versión nueva solos.
-const VERSION = 'transporte-v7';
+const VERSION = 'transporte-v8';
 const ARCHIVOS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
