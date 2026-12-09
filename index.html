@@ -127,7 +127,7 @@ h2{font-size:15px;margin:4px 0 10px;color:var(--azul)}
 <input type="file" id="fileIn" accept=".json,application/json" class="hidden">
 
 <script>
-const APP_VERSION = 'v5';
+const APP_VERSION = 'v6';
 
 /* ---------- Usuarios (PIN y contraseña guardados como hash SHA-256) ---------- */
 const USERS = {
@@ -160,7 +160,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6
 
 /* ---------- Utilidades ---------- */
 const $ = s => document.querySelector(s);
-const num = v => { if(typeof v === 'number') return isNaN(v) ? 0 : v; const s = String(v ?? '').replace(/,/g,'.').replace(/\s+/g,''); if(!s) return 0; const m = s.match(/[+-]?[0-9]*\.?[0-9]+/g); if(!m) return 0; let t = 0; for(const x of m){ const f = parseFloat(x); if(!isNaN(f)) t += f; } return t; };
+const num = v => { if(typeof v === 'number') return isNaN(v) ? 0 : v; let s = String(v ?? '').replace(/,/g,'.').replace(/\s+/g,'').replace(/[xX]/g,'*'); if(!s) return 0; const terms = s.match(/[+-]?[^+-]+/g); if(!terms) return 0; let total = 0; for(let term of terms){ let sign = 1; if(term[0]==='+') term = term.slice(1); else if(term[0]==='-'){ sign = -1; term = term.slice(1); } if(!term) continue; let prod = 1, any = false; for(const f of term.split('*')){ if(f===''){ continue; } const n = parseFloat(f); if(!isNaN(n)){ prod *= n; any = true; } } if(any) total += sign*prod; } return total; };
 const money = n => 'S/ ' + (Math.round(n*100)/100).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fdate = d => { if(!d) return ''; const [y,m,dd] = d.split('-'); return `${dd}/${m}/${y}`; };
@@ -305,7 +305,7 @@ function formViaje(v){
       ${inp('flete','Flete (S/)','money')}
       <div class="grid2">${inp('comb','Combustible','money')}${inp('viat','Viáticos','money')}</div>
       ${inp('otros','Otros gastos','money')}
-      <label style="color:var(--gris);font-size:12px;margin-top:6px">💡 Si diste un gasto en partes, escríbelas con +. Ejemplo: 200+150 (la app suma 350).</label>
+      <label style="color:var(--gris);font-size:12px;margin-top:6px">💡 Petróleo: escribe precio x galones, ej: 22x196 (= 4312). Viáticos en partes: súmalos con +, ej: 470+600 (= 1070). La app calcula sola.</label>
     </fieldset>
     <fieldset><div class="lg">Cobro</div>
       <div class="grid2">${sel('cobrador','Cobrador', COBRADORES)}${sel('pago','Forma de pago', PAGOS)}</div>
@@ -379,7 +379,7 @@ function formCaja(x){
         <div><label>Carro</label><select id="c_carro">${opts([...CARROS.map(c=>c.placa),'Oficina'], x.carro)}</select></div></div>
       <div class="grid2"><div><label>Responsable</label><select id="c_resp">${opts([...COBRADORES,...CHOFERES], x.resp)}</select></div>
         <div><label>Monto (S/)</label><input id="c_monto" type="text" inputmode="text" placeholder="0" value="${monto}"></div></div>
-      <label style="color:var(--gris);font-size:12px;margin-top:6px">💡 Si fue en partes, súmalas con +. Ejemplo: 200+150.</label>
+      <label style="color:var(--gris);font-size:12px;margin-top:6px">💡 Puedes sumar con + o multiplicar con x. Ej: 200+150 o 22x196.</label>
     </fieldset>
     <button class="btn" id="cSave">Guardar</button>
     ${nuevo ? '' : '<button class="btn peligro" id="cDel">Eliminar movimiento</button>'}
