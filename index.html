@@ -127,7 +127,7 @@ h2{font-size:15px;margin:4px 0 10px;color:var(--azul)}
 <input type="file" id="fileIn" accept=".json,application/json" class="hidden">
 
 <script>
-const APP_VERSION = 'v8';
+const APP_VERSION = 'v9';
 
 /* ---------- Usuarios (PIN y contraseña guardados como hash SHA-256) ---------- */
 const USERS = {
@@ -413,6 +413,20 @@ function formCaja(x){
 function totales(vs){
   return vs.reduce((t,v) => { const c = calc(v); t.n++; t.ton += num(v.ton); t.flete += num(v.flete); t.gastos += c.gastos; t.util += c.utilidad; t.saldo += c.saldo; t.cobrado += num(v.dep)+num(v.efec); return t; }, {n:0,ton:0,flete:0,gastos:0,util:0,saldo:0,cobrado:0});
 }
+function cierreMensual(){
+  const meses = [...new Set([...DB.viajes, ...DB.caja].map(x => (x.fecha||'').slice(0,7)).filter(Boolean))].sort();
+  let prev = 0; const out = [];
+  for(const ym of meses){
+    const cobros = DB.viajes.filter(v => (v.fecha||'').slice(0,7)===ym).reduce((s,v)=>s+num(v.dep)+num(v.efec),0);
+    const gastosV = DB.viajes.filter(v => (v.fecha||'').slice(0,7)===ym).reduce((s,v)=>s+calc(v).gastos,0);
+    const ingC = DB.caja.filter(x => (x.fecha||'').slice(0,7)===ym).reduce((s,x)=>s+num(x.ing),0);
+    const egrC = DB.caja.filter(x => (x.fecha||'').slice(0,7)===ym).reduce((s,x)=>s+num(x.egr),0);
+    const cierre = prev + cobros + ingC - gastosV - egrC;
+    out.push({ym, prev, entra: cobros+ingC, cobros, ingC, sale: gastosV+egrC, gastosV, egrC, cierre});
+    prev = cierre;
+  }
+  return out;
+}
 function vResumen(){
   const vs = DB.viajes.filter(v => !F.mes || (v.fecha||'').startsWith(F.mes));
   const T = totales(vs);
@@ -423,6 +437,8 @@ function vResumen(){
   const persona = p => { let puso=0, cobro=0, dep=0; vs.forEach(v => { if(v.qdio===p) puso += calc(v).gastos; if(v.cobrador===p){ cobro += num(v.dep)+num(v.efec); dep += num(v.dep); } }); return {puso, cobro, dep, saldo: cobro-puso}; };
   const personas = PERSONAS.map(p => [p, persona(p)]);
   const cap = s => s.charAt(0)+s.slice(1).toLowerCase();
+  const cierre = cierreMensual();
+  const cajaActual = cierre.length ? cierre[cierre.length-1].cierre : 0;
   $('#view').innerHTML = `
     <div class="toolbar">${mesSelect()}</div>
     <div class="kpis">
@@ -431,6 +447,12 @@ function vResumen(){
       <div class="card"><div class="muted">Utilidad</div><div class="big ${T.util<0?'neg':'pos'}">${money(T.util)}</div></div>
       <div class="card"><div class="muted">Por cobrar</div><div class="big ${T.saldo>0?'neg':''}">${money(T.saldo)}</div></div>
     </div>
+    <div class="card"><h2>Cierre mensual</h2>
+      <div class="muted" style="margin-top:0;margin-bottom:8px">Caja actual: <b>${money(cajaActual)}</b></div>
+      <table>
+      <tr><th>Mes</th><th class="n">Caja inicial</th><th class="n">Entradas</th><th class="n">Salidas</th><th class="n">Caja final</th></tr>
+      ${cierre.map(r => `<tr><td>${mesLabel(r.ym)}</td><td class="n">${money(r.prev)}</td><td class="n">${money(r.entra)}</td><td class="n">−${money(r.sale)}</td><td class="n"><b>${U(r.cierre)}</b></td></tr>`).join('')}</table>
+      <div class="muted" style="margin-top:8px">Caja inicial + Entradas (cobros y aportes) − Salidas (gastos) = Caja final, que pasa al mes siguiente.</div></div>
     <div class="card"><h2>Caja y efectivo</h2><table>
       <tr><td>Caja chica (saldo)</td><td class="n">${U(cajaSaldo)}</td></tr>
       <tr><td>Cobros</td><td class="n">${money(T.cobrado)}</td></tr>
