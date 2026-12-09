@@ -127,7 +127,7 @@ h2{font-size:15px;margin:4px 0 10px;color:var(--azul)}
 <input type="file" id="fileIn" accept=".json,application/json" class="hidden">
 
 <script>
-const APP_VERSION = 'v10';
+const APP_VERSION = 'v11';
 
 /* ---------- Usuarios (PIN y contraseña guardados como hash SHA-256) ---------- */
 const USERS = {
@@ -360,10 +360,20 @@ function vCaja(){
   const cajaActual = cierre.length ? cierre[cierre.length-1].cierre : 0;
   $('#view').innerHTML = `
     <div class="card"><div class="muted">Caja actual</div><div class="big">${money(cajaActual)}</div></div>
-    <div class="card"><h2>Cierre mensual</h2><table>
-      <tr><th>Mes</th><th class="n">Inicial</th><th class="n">Entradas</th><th class="n">Salidas</th><th class="n">Final</th></tr>
-      ${cierre.length ? cierre.map(r => `<tr><td>${mesLabel(r.ym)}</td><td class="n">${money(r.prev)}</td><td class="n">${money(r.entra)}</td><td class="n">−${money(r.sale)}</td><td class="n"><b>${U(r.cierre)}</b></td></tr>`).join('') : '<tr><td colspan="5" class="muted">Aún no hay movimientos.</td></tr>'}</table>
-      <div class="muted" style="margin-top:8px">Caja inicial + Entradas (cobros y aportes) − Salidas (gastos) = Caja final, que pasa al mes siguiente.</div></div>
+    <div class="card"><h2>Cierre mensual</h2>
+      ${cierre.length ? cierre.map(r => `
+        <div style="padding:8px 0;border-bottom:1px solid var(--borde)">
+          <div class="row between"><b>${mesLabel(r.ym)}</b><b>${U(r.cierre)}</b></div>
+          <div class="calc" style="margin-top:6px">
+            <span>Caja mes anterior</span><b>${money(r.anterior)}</b>
+            <span>+ Cobros del mes</span><b>${money(r.cobros)}</b>
+            <span>= Total</span><b>${money(r.total)}</b>
+            <span>− Gastos</span><b>${money(r.totalGastos)}</b>
+            ${r.otrosIng ? `<span>+ Otros ingresos</span><b>${money(r.otrosIng)}</b>` : ''}
+            <span>= Caja próximo mes</span><b>${U(r.cierre)}</b>
+          </div>
+        </div>`).join('') : '<div class="muted">Aún no hay movimientos.</div>'}
+      <div class="muted" style="margin-top:8px">La caja final de un mes pasa sola como "caja mes anterior" del siguiente.</div></div>
     <h2 style="margin:16px 4px 8px">Movimientos de caja</h2>
     <div class="muted" style="margin:0 4px 10px">Fondo del mes, venta de dólares, otros gastos… Toca + para agregar.</div>
     <div class="kpis">
@@ -426,12 +436,17 @@ function cierreMensual(){
   const meses = [...new Set([...DB.viajes, ...DB.caja].map(x => (x.fecha||'').slice(0,7)).filter(Boolean))].sort();
   let prev = 0; const out = [];
   for(const ym of meses){
-    const cobros = DB.viajes.filter(v => (v.fecha||'').slice(0,7)===ym).reduce((s,v)=>s+num(v.dep)+num(v.efec),0);
-    const gastosV = DB.viajes.filter(v => (v.fecha||'').slice(0,7)===ym).reduce((s,v)=>s+calc(v).gastos,0);
-    const ingC = DB.caja.filter(x => (x.fecha||'').slice(0,7)===ym).reduce((s,x)=>s+num(x.ing),0);
-    const egrC = DB.caja.filter(x => (x.fecha||'').slice(0,7)===ym).reduce((s,x)=>s+num(x.egr),0);
-    const cierre = prev + cobros + ingC - gastosV - egrC;
-    out.push({ym, prev, entra: cobros+ingC, cobros, ingC, sale: gastosV+egrC, gastosV, egrC, cierre});
+    const enMes = f => (f||'').slice(0,7)===ym;
+    const cobros = DB.viajes.filter(v => enMes(v.fecha)).reduce((s,v)=>s+num(v.dep)+num(v.efec),0);
+    const gastosV = DB.viajes.filter(v => enMes(v.fecha)).reduce((s,v)=>s+calc(v).gastos,0);
+    const fondo = DB.caja.filter(x => enMes(x.fecha) && x.cat==='Fondo mensual').reduce((s,x)=>s+num(x.ing),0);
+    const otrosIng = DB.caja.filter(x => enMes(x.fecha) && x.cat!=='Fondo mensual').reduce((s,x)=>s+num(x.ing),0);
+    const otrosGas = DB.caja.filter(x => enMes(x.fecha)).reduce((s,x)=>s+num(x.egr),0);
+    const anterior = prev + fondo;
+    const total = anterior + cobros;
+    const totalGastos = gastosV + otrosGas;
+    const cierre = total - totalGastos + otrosIng;
+    out.push({ym, anterior, cobros, total, gastosV, otrosGas, totalGastos, otrosIng, cierre});
     prev = cierre;
   }
   return out;
