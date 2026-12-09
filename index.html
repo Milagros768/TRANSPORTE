@@ -117,7 +117,7 @@ h2{font-size:15px;margin:4px 0 10px;color:var(--azul)}
   <button class="fab" id="fab">+</button>
   <nav class="tabs" id="tabs">
     <button data-t="viajes" class="on"><span class="ic">🚛</span>Viajes</button>
-    <button data-t="caja"><span class="ic">💵</span>Caja chica</button>
+    <button data-t="caja"><span class="ic">📅</span>Cierre</button>
     <button data-t="resumen"><span class="ic">📊</span>Resumen</button>
     <button data-t="mas"><span class="ic">⚙️</span>Más</button>
   </nav>
@@ -127,7 +127,7 @@ h2{font-size:15px;margin:4px 0 10px;color:var(--azul)}
 <input type="file" id="fileIn" accept=".json,application/json" class="hidden">
 
 <script>
-const APP_VERSION = 'v9';
+const APP_VERSION = 'v10';
 
 /* ---------- Usuarios (PIN y contraseña guardados como hash SHA-256) ---------- */
 const USERS = {
@@ -249,7 +249,7 @@ function mesSelect(){
 function bindMes(){ const s = $('#fMes'); if(s) s.onchange = () => { F.mes = s.value; render(); }; }
 
 function render(){
-  $('#ttl').textContent = {viajes:'Viajes', caja:'Caja chica', resumen:'Resumen', mas:'Más'}[TAB];
+  $('#ttl').textContent = {viajes:'Viajes', caja:'Cierre mensual', resumen:'Resumen', mas:'Más'}[TAB];
   $('#fab').classList.toggle('hidden', !(TAB==='viajes' || TAB==='caja'));
   ({viajes:vViajes, caja:vCaja, resumen:vResumen, mas:vMas})[TAB]();
 }
@@ -348,19 +348,28 @@ function formViaje(v){
   if(!nuevo) $('#vDel').onclick = () => { if(confirm('¿Eliminar este viaje?')){ DB.viajes = DB.viajes.filter(x => x.id !== v.id); save(); closeSheet(); render(); } };
 }
 
-/* ----- Caja chica ----- */
+/* ----- Cierre mensual + Caja chica ----- */
 function vCaja(){
   const all = DB.caja;
   const ing = all.reduce((s,x)=>s+num(x.ing),0), egr = all.reduce((s,x)=>s+num(x.egr),0);
   const sorted = [...all].sort((a,b) => (a.fecha||'').localeCompare(b.fecha||''));
   let run = 0; const saldoDe = {}; sorted.forEach(x => { run += num(x.ing) - num(x.egr); saldoDe[x.id] = run; });
   const list = sorted.filter(x => !F.mes || (x.fecha||'').startsWith(F.mes)).reverse();
+  const U = x => `<span class="${x<0?'neg':''}">${money(x)}</span>`;
+  const cierre = cierreMensual();
+  const cajaActual = cierre.length ? cierre[cierre.length-1].cierre : 0;
   $('#view').innerHTML = `
+    <div class="card"><div class="muted">Caja actual</div><div class="big">${money(cajaActual)}</div></div>
+    <div class="card"><h2>Cierre mensual</h2><table>
+      <tr><th>Mes</th><th class="n">Inicial</th><th class="n">Entradas</th><th class="n">Salidas</th><th class="n">Final</th></tr>
+      ${cierre.length ? cierre.map(r => `<tr><td>${mesLabel(r.ym)}</td><td class="n">${money(r.prev)}</td><td class="n">${money(r.entra)}</td><td class="n">−${money(r.sale)}</td><td class="n"><b>${U(r.cierre)}</b></td></tr>`).join('') : '<tr><td colspan="5" class="muted">Aún no hay movimientos.</td></tr>'}</table>
+      <div class="muted" style="margin-top:8px">Caja inicial + Entradas (cobros y aportes) − Salidas (gastos) = Caja final, que pasa al mes siguiente.</div></div>
+    <h2 style="margin:16px 4px 8px">Movimientos de caja</h2>
+    <div class="muted" style="margin:0 4px 10px">Fondo del mes, venta de dólares, otros gastos… Toca + para agregar.</div>
     <div class="kpis">
       <div class="card"><div class="muted">Total ingresos</div><div class="big pos">${money(ing)}</div></div>
       <div class="card"><div class="muted">Total egresos</div><div class="big neg">${money(egr)}</div></div>
     </div>
-    <div class="card"><div class="muted">Saldo actual</div><div class="big">${money(ing-egr)}</div><div class="muted">${all.length} movimientos</div></div>
     <div class="toolbar">${mesSelect()}</div>
     ${list.length ? list.map(x => `
       <div class="card trip" data-id="${x.id}">
@@ -437,8 +446,6 @@ function vResumen(){
   const persona = p => { let puso=0, cobro=0, dep=0; vs.forEach(v => { if(v.qdio===p) puso += calc(v).gastos; if(v.cobrador===p){ cobro += num(v.dep)+num(v.efec); dep += num(v.dep); } }); return {puso, cobro, dep, saldo: cobro-puso}; };
   const personas = PERSONAS.map(p => [p, persona(p)]);
   const cap = s => s.charAt(0)+s.slice(1).toLowerCase();
-  const cierre = cierreMensual();
-  const cajaActual = cierre.length ? cierre[cierre.length-1].cierre : 0;
   $('#view').innerHTML = `
     <div class="toolbar">${mesSelect()}</div>
     <div class="kpis">
@@ -447,12 +454,6 @@ function vResumen(){
       <div class="card"><div class="muted">Utilidad</div><div class="big ${T.util<0?'neg':'pos'}">${money(T.util)}</div></div>
       <div class="card"><div class="muted">Por cobrar</div><div class="big ${T.saldo>0?'neg':''}">${money(T.saldo)}</div></div>
     </div>
-    <div class="card"><h2>Cierre mensual</h2>
-      <div class="muted" style="margin-top:0;margin-bottom:8px">Caja actual: <b>${money(cajaActual)}</b></div>
-      <table>
-      <tr><th>Mes</th><th class="n">Caja inicial</th><th class="n">Entradas</th><th class="n">Salidas</th><th class="n">Caja final</th></tr>
-      ${cierre.map(r => `<tr><td>${mesLabel(r.ym)}</td><td class="n">${money(r.prev)}</td><td class="n">${money(r.entra)}</td><td class="n">−${money(r.sale)}</td><td class="n"><b>${U(r.cierre)}</b></td></tr>`).join('')}</table>
-      <div class="muted" style="margin-top:8px">Caja inicial + Entradas (cobros y aportes) − Salidas (gastos) = Caja final, que pasa al mes siguiente.</div></div>
     <div class="card"><h2>Caja y efectivo</h2><table>
       <tr><td>Caja chica (saldo)</td><td class="n">${U(cajaSaldo)}</td></tr>
       <tr><td>Cobros</td><td class="n">${money(T.cobrado)}</td></tr>
