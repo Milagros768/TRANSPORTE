@@ -127,7 +127,7 @@ h2{font-size:15px;margin:4px 0 10px;color:var(--azul)}
 <input type="file" id="fileIn" accept=".json,application/json" class="hidden">
 
 <script>
-const APP_VERSION = 'v6';
+const APP_VERSION = 'v7';
 
 /* ---------- Usuarios (PIN y contraseña guardados como hash SHA-256) ---------- */
 const USERS = {
@@ -289,7 +289,7 @@ function nextNum(){
 
 function formViaje(v){
   const nuevo = !v;
-  v = v ? {...v} : {id:uid(), fecha:today(), nviaje:nextNum(), carro:'', chofer:'', cliente:'', origen:'', destino:'', carga:'', ton:'', flete:'', comb:'', viat:'', otros:'', cobrador:USER, pago:'', dep:'', efec:''};
+  v = v ? {...v} : {id:uid(), fecha:today(), nviaje:nextNum(), carro:'', chofer:'', cliente:'', origen:'', destino:'', carga:'', ton:'', flete:'', comb:'', viat:'', otros:'', gRonald:'', cobrador:USER, pago:'', dep:'', efec:''};
   const val = x => (x===0 || x==='0') ? '' : esc(x ?? '');
   const inp = (k, lab, type='text', extra='') => { const esMoney = type==='money'; const esNum = type==='number'; const t = esMoney ? 'text' : type; const v2 = (esMoney||esNum) ? val(v[k]) : esc(v[k]??''); const atr = esMoney ? 'inputmode="text" placeholder="0"' : (esNum ? 'inputmode="decimal" step="any" placeholder="0"' : ''); return `<div><label>${lab}</label><input id="v_${k}" type="${t}" value="${v2}" ${atr} ${extra}></div>`; };
   const sel = (k, lab, opts) => `<div><label>${lab}</label><select id="v_${k}"><option value=""></option>${opts.map(o=>`<option ${o===v[k]?'selected':''}>${esc(o)}</option>`).join('')}${v[k] && !opts.includes(v[k]) ? `<option selected>${esc(v[k])}</option>`:''}</select></div>`;
@@ -306,18 +306,21 @@ function formViaje(v){
       <div class="grid2">${inp('comb','Combustible','money')}${inp('viat','Viáticos','money')}</div>
       ${inp('otros','Otros gastos','money')}
       <label style="color:var(--gris);font-size:12px;margin-top:6px">💡 Petróleo: escribe precio x galones, ej: 22x196 (= 4312). Viáticos en partes: súmalos con +, ej: 470+600 (= 1070). La app calcula sola.</label>
+      ${inp('gRonald','De estos gastos, ¿cuánto puso Ronald? (S/)','money')}
+      <label style="color:var(--gris);font-size:12px;margin-top:4px">Lo demás se cuenta como tuyo (Milagros). Si todo lo pusiste tú, deja 0.</label>
     </fieldset>
-    <fieldset><div class="lg">Cobro</div>
-      <div class="grid2">${sel('cobrador','Cobrador', COBRADORES)}${sel('pago','Forma de pago', PAGOS)}</div>
+    <fieldset><div class="lg">Cobro del flete</div>
+      <div class="grid2">${sel('cobrador','¿Quién cobra?', COBRADORES)}${sel('pago','Forma de pago', PAGOS)}</div>
       <div class="grid2">${inp('dep','Monto depósito','money')}${inp('efec','Monto efectivo','money')}</div>
+      <label style="color:var(--gris);font-size:12px;margin-top:4px">Si el flete se depositó directo a Ronald, pon a Ronald en "¿Quién cobra?" y el monto en Depósito.</label>
     </fieldset>
     <fieldset><div class="lg">Cálculo</div><div class="calc" id="vCalc"></div></fieldset>
     <button class="btn" id="vSave">Guardar</button>
     ${nuevo ? '' : '<button class="btn peligro" id="vDel">Eliminar viaje</button>'}
     ${dl('dlCli',uniq('cliente'))}${dl('dlOri',[...uniq('origen'),...uniq('destino')])}${dl('dlDes',[...uniq('destino'),...uniq('origen')])}${dl('dlCar',uniq('carga'))}
   `);
-  const keys = ['fecha','nviaje','carro','chofer','cliente','origen','destino','carga','ton','flete','comb','viat','otros','cobrador','pago','dep','efec'];
-  const moneyK = ['flete','comb','viat','otros','dep','efec'];
+  const keys = ['fecha','nviaje','carro','chofer','cliente','origen','destino','carga','ton','flete','comb','viat','otros','gRonald','cobrador','pago','dep','efec'];
+  const moneyK = ['flete','comb','viat','otros','gRonald','dep','efec'];
   const read = () => { const o = {...v}; keys.forEach(k => { const el = $('#v_'+k); o[k] = k==='ton' ? num(el.value) : (moneyK.includes(k) ? el.value.trim() : el.value.trim().toUpperCase()); }); o.pago = $('#v_pago').value; o.fecha = $('#v_fecha').value; return o; };
   const upd = () => { const c = calc(read()); $('#vCalc').innerHTML = `
       <span>Total gastos</span><b>${money(c.gastos)}</b>
@@ -410,6 +413,8 @@ function vResumen(){
   const by = (field, keys) => { const extra = [...new Set(vs.map(v=>v[field]).filter(k=>k && !keys.includes(k)))]; return [...keys, ...extra].map(k => [k, totales(vs.filter(v => v[field] === k))]); };
   const carros = by('carro', CARROS.map(c=>c.placa)), chof = by('chofer', CHOFERES), cob = by('cobrador', COBRADORES);
   const U = x => `<span class="${x<0?'neg':''}">${money(x)}</span>`;
+  const persona = p => { let puso=0, cobro=0, dep=0; vs.forEach(v => { const g = calc(v).gastos, gr = num(v.gRonald); puso += p==='RONALD' ? Math.min(gr,g) : Math.max(g-gr,0); if(v.cobrador===p){ cobro += num(v.dep)+num(v.efec); dep += num(v.dep); } }); return {puso, cobro, dep, saldo: cobro-puso}; };
+  const personas = COBRADORES.map(p => [p, persona(p)]);
   $('#view').innerHTML = `
     <div class="toolbar">${mesSelect()}</div>
     <div class="kpis">
@@ -432,7 +437,11 @@ function vResumen(){
       ${chof.map(([k,t]) => `<tr><td>${esc(k)}</td><td class="n">${t.n}</td><td class="n">${money(t.flete)}</td><td class="n">${U(t.util)}</td></tr>`).join('')}</table></div>
     <div class="card"><h2>Por cobrador</h2><table>
       <tr><th>Cobrador</th><th class="n">Viajes</th><th class="n">Cobrado</th><th class="n">Pendiente</th></tr>
-      ${cob.map(([k,t]) => `<tr><td>${esc(k)}</td><td class="n">${t.n}</td><td class="n">${money(t.cobrado)}</td><td class="n">${t.saldo>0?`<span class="neg">${money(t.saldo)}</span>`:money(t.saldo)}</td></tr>`).join('')}</table></div>`;
+      ${cob.map(([k,t]) => `<tr><td>${esc(k)}</td><td class="n">${t.n}</td><td class="n">${money(t.cobrado)}</td><td class="n">${t.saldo>0?`<span class="neg">${money(t.saldo)}</span>`:money(t.saldo)}</td></tr>`).join('')}</table></div>
+    <div class="card"><h2>Por persona (puso y cobró)</h2><table>
+      <tr><th>Persona</th><th class="n">Puso (gastos)</th><th class="n">Cobró</th><th class="n">Saldo</th></tr>
+      ${personas.map(([k,p]) => `<tr><td>${esc(k.charAt(0)+k.slice(1).toLowerCase())}</td><td class="n">${money(p.puso)}</td><td class="n">${money(p.cobro)}</td><td class="n">${U(p.saldo)}</td></tr>`).join('')}</table>
+      <div class="muted" style="margin-top:8px">Saldo = lo que cobró menos lo que puso. Positivo: tiene dinero de la empresa para entregar. En rojo (negativo): puso de su bolsillo y se le debe.</div></div>`;
   bindMes();
 }
 
@@ -466,7 +475,7 @@ function loadScript(src){ return new Promise((ok, fail) => { const s = document.
 async function exportXls(){
   const viajes = [...DB.viajes].sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')).map(v => { const c = calc(v); return {
     'Fecha': fdate(v.fecha), 'N° Viaje': v.nviaje, 'Carro': v.carro, 'Chofer': v.chofer, 'Cliente': v.cliente, 'Origen': v.origen, 'Destino': v.destino, 'Carga': v.carga,
-    'Toneladas': num(v.ton), 'Flete (S/)': num(v.flete), 'Combustible': num(v.comb), 'Viáticos': num(v.viat), 'Otros gastos': num(v.otros), 'Total gastos': c.gastos, 'Utilidad': c.utilidad,
+    'Toneladas': num(v.ton), 'Flete (S/)': num(v.flete), 'Combustible': num(v.comb), 'Viáticos': num(v.viat), 'Otros gastos': num(v.otros), 'Total gastos': c.gastos, 'Gasto Ronald (S/)': num(v.gRonald), 'Gasto Milagros (S/)': Math.max(c.gastos - num(v.gRonald), 0), 'Utilidad': c.utilidad,
     'Cobrador': v.cobrador, 'Forma de pago': v.pago, 'Monto depósito (S/)': num(v.dep), 'Monto efectivo (S/)': num(v.efec), 'Saldo por cobrar': c.saldo, 'Estado de cobro': c.estado }; });
   let run = 0;
   const caja = [...DB.caja].sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')).map(x => { run += num(x.ing) - num(x.egr); return {
