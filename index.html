@@ -127,7 +127,7 @@ h2{font-size:15px;margin:4px 0 10px;color:var(--azul)}
 <input type="file" id="fileIn" accept=".json,application/json" class="hidden">
 
 <script>
-const APP_VERSION = 'v4';
+const APP_VERSION = 'v5';
 
 /* ---------- Usuarios (PIN y contraseña guardados como hash SHA-256) ---------- */
 const USERS = {
@@ -282,7 +282,8 @@ function dl(id, vals){ return `<datalist id="${id}">${[...new Set(vals.filter(Bo
 function uniq(field){ return DB.viajes.map(v => (v[field]||'').trim()); }
 function nextNum(){
   const d = new Date(); const pre = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SET','OCT','NOV','DIC'][d.getMonth()];
-  let max = 0; DB.viajes.forEach(v => { const m = String(v.nviaje||'').match(/(\d+)\s*$/); if(m) max = Math.max(max, +m[1]); });
+  const ym = today().slice(0,7);
+  let max = 0; DB.viajes.forEach(v => { if((v.fecha||'').slice(0,7) === ym){ const m = String(v.nviaje||'').match(/(\d+)\s*$/); if(m) max = Math.max(max, +m[1]); } });
   return `${pre}-${String(max+1).padStart(3,'0')}`;
 }
 
